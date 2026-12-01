@@ -52,7 +52,7 @@ install: $(NODE_MODULES)/.install-timestamp
 
 $(NODE_MODULES)/.install-timestamp: package.json pnpm-lock.yaml
 	$(SAY) "$(YELLOW)Installing dependencies...$(NC)"
-	$(Q)pnpm install
+	$(Q)pnpm install --frozen-lockfile
 	$(Q)touch $@
 
 dev: $(NODE_MODULES)/.install-timestamp ## Run dev server (pnpm dev)
