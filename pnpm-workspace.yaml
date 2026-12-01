@@ -2,3 +2,7 @@ onlyBuiltDependencies:
   - esbuild
   - sharp
   - workerd
+
+overrides:
+  undici: ">=7.24.0"
+  fast-xml-parser: ">=5.5.7"

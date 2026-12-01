@@ -49,11 +49,5 @@
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.74.0",
     "wrangler": "^4.169.1"
-  },
-  "pnpm": {
-    "overrides": {
-      "undici": ">=7.24.0",
-      "fast-xml-parser": ">=5.5.7"
-    }
   }
 }
