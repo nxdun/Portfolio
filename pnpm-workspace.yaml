@@ -1,4 +1,10 @@
-onlyBuiltDependencies:
-  - esbuild
-  - sharp
-  - workerd
+allowBuilds:
+  esbuild: true
+  sharp: true
+  workerd: true
+
+minimumReleaseAge: 0
+
+overrides:
+  undici: ">=7.24.0"
+  fast-xml-parser: ">=5.5.7"

@@ -20,16 +20,14 @@ jobs:
 
     strategy:
       matrix:
-        node-version: [24.13.0]
+        node-version: [24.16.0]
 
     steps:
       - name: "Checkout repository"
         uses: actions/checkout@v4
 
       - name: "Install pnpm"
-        uses: pnpm/action-setup@v4
-        with:
-          version: 10.33.2
+        uses: pnpm/action-setup@v5
 
       - name: Use Node.js ${{ matrix.node-version }}
         uses: actions/setup-node@v4
