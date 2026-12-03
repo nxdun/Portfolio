@@ -10,6 +10,7 @@ import {
   getSortedProjects,
   getProjectSlug,
   getAllProjects,
+  type Project,
 } from "@/features/projects";
 
 export async function getStaticPaths() {
@@ -24,14 +25,25 @@ export async function getStaticPaths() {
     slugs.add(slug);
     return {
       params: { slug },
+      props: { project },
     };
   });
 
   return [
-    { params: { slug: undefined } }, // Handle /projects/
+    { params: { slug: undefined }, props: { project: undefined } }, // Handle /projects/
     ...paths,
   ];
 }
+
+type Props = {
+  project?: Project;
+};
+
+const { project } = Astro.props;
+const pageTitle = project
+  ? `${project.project_name} | ${SITE.title}`
+  : `Projects | ${SITE.title}`;
+const pageDescription = project?.short_desc;
 
 const sortedProjects = getSortedProjects();
 
@@ -39,7 +51,7 @@ const sortedProjects = getSortedProjects();
 // The client-side script in ProjectDialog.astro detects the slug from the URL and auto-opens it.
 ---
 
-<Layout title={`Projects | ${SITE.title}`}>
+<Layout title={pageTitle} description={pageDescription}>
   <Header activeNav="projects" />
   <Main pageTitle="Projects" pageDesc="All the projects I've worked on.">
     <ul class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">

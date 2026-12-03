@@ -39,17 +39,23 @@ const {
 const { Content } = await render(post);
 
 let ogImageUrl: string | undefined;
+let ogImageWidth: number | undefined;
+let ogImageHeight: number | undefined;
 
 // Determine OG image source
 if (typeof initOgImage === "string") {
   ogImageUrl = initOgImage; // Remote OG image (absolute URL)
 } else if (initOgImage?.src) {
   ogImageUrl = initOgImage.src; // Local asset
+  ogImageWidth = initOgImage.width;
+  ogImageHeight = initOgImage.height;
 }
 
 // Use dynamic OG image if enabled and no remote|local ogImage
 if (!ogImageUrl && SITE.dynamicOgImage) {
   ogImageUrl = `${getPath(post.id, post.filePath)}/index.png`;
+  ogImageWidth = 1200;
+  ogImageHeight = 630;
 }
 
 // Resolve OG image URL (or fallback to SITE.ogImage / default `og.png`)
@@ -63,8 +69,12 @@ const layoutProps = {
   description,
   pubDatetime,
   modDatetime,
+  tags,
   canonicalURL,
   ogImage,
+  ogImageWidth,
+  ogImageHeight,
+  ogImageAlt: title,
   scrollSmooth: true,
 };
 
