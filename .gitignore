@@ -33,3 +33,5 @@ public/pagefind
 .wrangler/
 .gemini/
 .antigravitycli/
+.agents/
+AGENTS.md
