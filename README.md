@@ -17,8 +17,8 @@
 <div align="center">
   <p><strong>Achieves a perfect PageSpeed scores (100/100).</strong></p>
   <p>
-    <a href="https://pagespeed.web.dev/analysis/https-nadzu-tech/12pi5oyyypqxwzzx1y3mh4?form_factor=mobile">Mobile score</a> ·
-    <a href="https://pagespeed.web.dev/analysis/https-nadzu-tech/12pi5oyyypqxwzzx1y3mh4?form_factor=desktop">Desktop score</a>
+    <a href="https://pagespeed.web.dev/analysis/https-nadzu-tech/f81kzn1vixv0rjnka6oh4y?form_factor=mobile">Mobile score</a> ·
+    <a href="https://pagespeed.web.dev/analysis/https-nadzu-tech/f81kzn1vixv0rjnka6oh4y?form_factor=desktop">Desktop score</a>
   </p>
   <img src="./public/PageSpeed%20Insights.png" alt="PageSpeed Insights" style="max-width: 100%; height: auto; display: block; margin: 1rem 0;" />
 </div>
@@ -46,8 +46,6 @@ A personal site that doubles as a blog platform and Additional Awesome tools. Bu
 
 Quickly launch browser tools directly via URL query parameters — no install or sign-in required.
 
-Refer Developer Documentation at:
-
 | Tool   | URL                                                            | Description                                        |
 | ------ | -------------------------------------------------------------- | -------------------------------------------------- |
 | Base64 | [`/tools/?tool=base64`](https://nadzu.tech/tools/?tool=base64) | Offline Base64 encoder and decoder with a clean UI |
@@ -56,22 +54,22 @@ Refer Developer Documentation at:
 
 # Development
 
-Read [ARCHITECTURE.md](./ARCHITECTURE.md) for technical details on feature boundaries and project structure.
+See [AGENTS.md](./AGENTS.md) for the repository layout and architecture conventions.
 
 ## Tech Stack
 
 <div align="center">
 
-| Layer      | Choice                                                                                                       |
-| ---------- | ------------------------------------------------------------------------------------------------------------ |
-| Framework  | [Astro](https://astro.build/) + [pnpm](https://pnpm.io/)                                                     |
-| Language   | [TypeScript](https://www.typescriptlang.org/)                                                                |
-| Styling    | [TailwindCSS](https://tailwindcss.com/)                                                                      |
-| Search     | [Pagefind](https://pagefind.app/)                                                                            |
-| Icons      | [Icones](https://icones.js.org/)                                                                             |
-| Formatting | [Prettier](https://prettier.io/)                                                                             |
-| Linting    | [ESLint](https://eslint.org)                                                                                 |
-| Deployment | [Cloudflare Workers](https://workers.cloudflare.com/) [Cloudflare KV](https://developers.cloudflare.com/kv/) |
+| Layer      | Choice                                                                                                                                                                                 |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Framework  | [Astro](https://astro.build/) + [pnpm](https://pnpm.io/)                                                                                                                               |
+| Language   | [TypeScript](https://www.typescriptlang.org/)                                                                                                                                          |
+| Styling    | [TailwindCSS](https://tailwindcss.com/)                                                                                                                                                |
+| Search     | [Pagefind](https://pagefind.app/)                                                                                                                                                      |
+| Icons      | [Icones](https://icones.js.org/)                                                                                                                                                       |
+| Formatting | [Prettier](https://prettier.io/)                                                                                                                                                       |
+| Linting    | [ESLint](https://eslint.org)                                                                                                                                                           |
+| Deployment | [Cloudflare Workers](https://workers.cloudflare.com/), [Cloudflare KV](https://developers.cloudflare.com/kv/), [Cloudflare D1](https://developers.cloudflare.com/d1/) (`portfolio_db`) |
 
 </div>
 
@@ -130,74 +128,11 @@ Copy .env.example to .env and fill in the values.
 cp .env.example .env
 ```
 
-## File Structure
-
-<details>
-<summary>Directory tree</summary>
-
-```text
-.
-|-- ARCHITECTURE.md
-|-- Dockerfile
-|-- LICENSE
-|-- Makefile
-|-- README.md
-|-- astro.config.ts
-|-- cz.yaml
-|-- docker-compose.yml
-|-- eslint.config.js
-|-- package.json
-|-- pnpm-lock.yaml
-|-- pnpm-workspace.yaml
-|-- public/
-|   |-- PageSpeed Insights.png
-|   |-- favicon.svg
-|   `-- nadzu-og*.jpg
-|-- src/
-|   |-- actions/         # Astro server actions
-|   |-- assets/          # SVG icons (ui + tech tags)
-|   |-- components/      # Shared components (core, ui)
-|   |-- data/            # Static data (blog)
-|   |-- features/        # Modular feature domains (base64, blog, projects, etc.)
-|   |-- layouts/         # Page layout wrappers
-|   |-- pages/           # File-based routing
-|   |-- scripts/         # Global scripts and tools workbench
-|   |-- styles/          # Global CSS and typography
-|   `-- utils/           # Helpers: OG gen, slug, etc.
-|-- tsconfig.json
-`-- wrangler.jsonc
-```
-
-</details>
-
-<!-- <details>
-<summary>Key source paths explained</summary>
-
-- src/pages/ maps every .astro or .md file directly to a URL via file-based routing.
-- src/features/ contains modular feature domains following the architecture rules.
-- src/scripts/tools/ houses the generic tools workbench core.
-- wrangler.jsonc holds the Cloudflare Workers deployment config.
-
-</details> -->
-
----
-
-## Docker
-
-A Dockerfile and docker-compose.yml are included for local development.
-
-```bash
-docker compose up
-```
-
-The .dockerignore excludes node_modules and other non-essential paths.
-
 ---
 
 ## Notes
 
 - Disable Cloudflare Rocket Loader. It interferes with scripts.
-- Run npx astro telemetry disable once to opt out of telemetry.
 - Commitizen is used for consistent commit messages.
 
 ---

@@ -8,3 +8,5 @@ minimumReleaseAge: 0
 overrides:
   undici: ">=7.24.0"
   fast-xml-parser: ">=5.5.7"
+  fflate: ">=0.7.5"
+  postcss-selector-parser: ">=6.1.5"

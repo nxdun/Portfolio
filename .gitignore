@@ -1,6 +1,5 @@
 # build output
 dist/
-dist-pages/
 
 # generated types
 .astro/
@@ -33,3 +32,5 @@ public/pagefind
 .wrangler/
 .gemini/
 .antigravitycli/
+.agents/
+AGENTS.md
