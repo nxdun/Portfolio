@@ -47,9 +47,13 @@ const emptyFeaturedProjectCount = Math.max(0, 3 - featuredProjects.length);
       </h1>
 
       <h2 class="mb-4 text-xl font-medium sm:text-2xl">
-        I am <span id="dynamic-text" class="font-bold text-accent"
-          >DevOps Engineer</span
-        ><span id="cursor" class="animate-pulse">|</span>
+        I am{" "}
+        <span id="dynamic-text" class="font-bold text-accent">
+          DevOps Engineer
+        </span>
+        <span id="cursor" class="animate-pulse">
+          |
+        </span>
       </h2>
 
       <p class="leading-relaxed tracking-wide">
@@ -59,9 +63,7 @@ const emptyFeaturedProjectCount = Math.max(0, 3 - featuredProjects.length);
         integrated, complete software systems are built.
       </p>
 
-      <div
-        class="mt-6 flex flex-col items-stretch justify-between gap-12 xl:flex-row xl:gap-8"
-      >
+      <div class="mt-6 flex flex-col items-stretch justify-between gap-12 xl:flex-row xl:gap-8">
         <div class="flex flex-col gap-4">
           <LinkButton href="/posts/" class="whitespace-nowrap">
             Read My Blogs
@@ -78,46 +80,42 @@ const emptyFeaturedProjectCount = Math.max(0, 3 - featuredProjects.length);
             <IconArrowRight class="inline-block rtl:-rotate-180" />
           </LinkButton>
 
-          {
-            SOCIALS.length > 0 && (
-              <div class="mt-4 flex max-sm:flex-col sm:items-center">
-                <div class="me-2 mb-1 whitespace-nowrap sm:mb-0">Connect:</div>
-                <div class="flex items-center">
-                  <Socials />
-                  <div class="pointer-events-none hidden opacity-30 select-none xl:block">
-                    <svg
-                      width="50"
-                      height="20"
-                      viewBox="0 0 50 20"
-                      fill="none"
-                      class="animate-pulse-horizontal ms-4 -rotate-10"
-                      aria-hidden="true"
-                    >
-                      <path
-                        d="M2 5C10 12 30 12 45 6"
-                        stroke="currentColor"
-                        stroke-width="1.5"
-                        stroke-linecap="round"
-                      />
-                      <path
-                        d="M38 7L45 6L40 13"
-                        stroke="currentColor"
-                        stroke-width="1.5"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                      />
-                    </svg>
-                  </div>
+          {SOCIALS.length > 0 && (
+            <div class="mt-4 flex max-sm:flex-col sm:items-center">
+              <div class="me-2 mb-1 whitespace-nowrap sm:mb-0">Connect:</div>
+              <div class="flex items-center">
+                <Socials />
+                <div class="pointer-events-none hidden opacity-30 select-none xl:block">
+                  <svg
+                    width="50"
+                    height="20"
+                    viewBox="0 0 50 20"
+                    fill="none"
+                    class="animate-pulse-horizontal ms-4 -rotate-10"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M2 5C10 12 30 12 45 6"
+                      stroke="currentColor"
+                      stroke-width="1.5"
+                      stroke-linecap="round"
+                    />
+                    <path
+                      d="M38 7L45 6L40 13"
+                      stroke="currentColor"
+                      stroke-width="1.5"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    />
+                  </svg>
                 </div>
               </div>
-            )
-          }
+            </div>
+          )}
         </div>
 
         {/* --- Hero: Contribution Graph --- */}
-        <div
-          class="relative hidden w-full flex-1 items-center overflow-hidden align-middle xl:flex"
-        >
+        <div class="relative hidden w-full flex-1 items-center overflow-hidden align-middle xl:flex">
           <div
             class="hero-contribution-shell h-full min-h-40 w-full"
             data-contribution-graph
@@ -127,43 +125,45 @@ const emptyFeaturedProjectCount = Math.max(0, 3 - featuredProjects.length);
           >
             <section class="hero-contribution-surface">
               <div class="hero-contribution-head" aria-hidden="true">
-                <div class="hero-contribution-months" data-contribution-months>
-                </div>
+                <div
+                  class="hero-contribution-months"
+                  data-contribution-months
+                ></div>
               </div>
               <div class="hero-contribution-body">
                 <div
                   class="hero-contribution-weekdays"
                   data-contribution-weekdays
-                >
-                </div>
+                ></div>
                 <div class="hero-contribution-grid-wrap">
                   <div
                     class="hero-contribution-grid"
                     data-contribution-grid
                     role="grid"
                     aria-label="GitHub contribution graph"
-                  >
-                  </div>
+                  ></div>
                 </div>
               </div>
               <div class="hero-contribution-foot">
                 <div
                   class="hero-contribution-summary"
                   data-contribution-summary
-                >
-                </div>
-                <div class="hero-contribution-legend" data-contribution-legend>
-                </div>
+                ></div>
+                <div
+                  class="hero-contribution-legend"
+                  data-contribution-legend
+                ></div>
               </div>
-              <div class="hero-contribution-tooltip" data-contribution-tooltip>
-              </div>
+              <div
+                class="hero-contribution-tooltip"
+                data-contribution-tooltip
+              ></div>
               <p
                 class="hero-contribution-status"
                 data-contribution-status
                 aria-live="polite"
                 aria-atomic="true"
-              >
-              </p>
+              ></p>
             </section>
           </div>
         </div>
@@ -171,39 +171,35 @@ const emptyFeaturedProjectCount = Math.max(0, 3 - featuredProjects.length);
     </section>
 
     {/* --- Featured Blogs --- */}
-    {
-      featuredPosts.length > 0 && (
-        <section
-          id="featured"
-          class:list={[
-            "pt-12 pb-6",
-            { "border-b border-border": recentPosts.length > 0 },
-          ]}
-        >
-          <h2 class="text-2xl font-semibold tracking-wide">Featured Blogs</h2>
-          <ul>
-            {featuredPosts.map(data => (
-              <Card variant="h3" {...data} />
-            ))}
-          </ul>
-        </section>
-      )
-    }
+    {featuredPosts.length > 0 && (
+      <section
+        id="featured"
+        class:list={[
+          "pt-12 pb-6",
+          { "border-b border-border": recentPosts.length > 0 },
+        ]}
+      >
+        <h2 class="text-2xl font-semibold tracking-wide">Featured Blogs</h2>
+        <ul>
+          {featuredPosts.map(data => (
+            <Card variant="h3" {...data} />
+          ))}
+        </ul>
+      </section>
+    )}
 
     {/* --- Recent Blogs --- */}
-    {
-      recentPosts.length > 0 && (
-        <section id="recent-posts" class="pt-12 pb-6">
-          <h2 class="text-2xl font-semibold tracking-wide">Latest Blogs</h2>
-          <ul>
-            {recentPosts.map(
-              (data, index) =>
-                index < SITE.postPerIndex && <Card variant="h3" {...data} />
-            )}
-          </ul>
-        </section>
-      )
-    }
+    {recentPosts.length > 0 && (
+      <section id="recent-posts" class="pt-12 pb-6">
+        <h2 class="text-2xl font-semibold tracking-wide">Latest Blogs</h2>
+        <ul>
+          {recentPosts.map(
+            (data, index) =>
+              index < SITE.postPerIndex && <Card variant="h3" {...data} />
+          )}
+        </ul>
+      </section>
+    )}
 
     <div class="my-8 text-center">
       <LinkButton href="/posts/" class="whitespace-nowrap">
@@ -213,34 +209,32 @@ const emptyFeaturedProjectCount = Math.max(0, 3 - featuredProjects.length);
     </div>
 
     {/* --- Projects --- */}
-    {
-      featuredProjects.length > 0 && (
-        <section id="projects" class="border-t border-border pt-12 pb-6">
-          <h2 class="mb-4 text-2xl font-semibold tracking-wide">
-            Projects I've Built
-          </h2>
-          <ul class="mt-2 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {featuredProjects.map(project => (
-              <ProjectCard variant="h3" project={project} />
-            ))}
-            {Array.from({ length: emptyFeaturedProjectCount }).map(() => (
-              <li class="hidden h-full flex-col rounded-xl md:flex">
-                <Loader
-                  mode="attached"
-                  isSkeleton={true}
-                  content="View all Projects →"
-                  contentHref="/projects/"
-                  class="h-full min-h-70 w-full rounded-2xl"
-                  spotlight="hover"
-                  sweep={true}
-                  edgeHighlight={true}
-                />
-              </li>
-            ))}
-          </ul>
-        </section>
-      )
-    }
+    {featuredProjects.length > 0 && (
+      <section id="projects" class="border-t border-border pt-12 pb-6">
+        <h2 class="mb-4 text-2xl font-semibold tracking-wide">
+          Projects I've Built
+        </h2>
+        <ul class="mt-2 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {featuredProjects.map(project => (
+            <ProjectCard variant="h3" project={project} />
+          ))}
+          {Array.from({ length: emptyFeaturedProjectCount }).map(() => (
+            <li class="hidden h-full flex-col rounded-xl md:flex">
+              <Loader
+                mode="attached"
+                isSkeleton={true}
+                content="View all Projects →"
+                contentHref="/projects/"
+                class="h-full min-h-70 w-full rounded-2xl"
+                spotlight="hover"
+                sweep={true}
+                edgeHighlight={true}
+              />
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
 
     <div class="my-8 text-center">
       <LinkButton href="/projects/">
