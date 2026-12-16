@@ -4,6 +4,7 @@ dist-pages/
 
 # generated types
 .astro/
+.cloudflare/
 
 # dependencies
 node_modules/
