@@ -5,7 +5,7 @@
   "packageManager": "pnpm@12.29.0",
   "scripts": {
     "dev": "astro dev --host",
-    "build": "astro check && astro build && pagefind --site dist/client && cp -r dist/client/pagefind public/",
+    "build": "astro check && astro build && pagefind --site .cloudflare/output/v1/workers/default/assets && cp -r .cloudflare/output/v1/workers/default/assets/pagefind public/",
     "preview": "astro preview",
     "deploy": "pnpm build && wrangler deploy -e production",
     "sync": "astro sync",
