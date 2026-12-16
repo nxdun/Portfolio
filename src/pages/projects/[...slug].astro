@@ -55,7 +55,9 @@ const sortedProjects = getSortedProjects();
   <Header activeNav="projects" />
   <Main pageTitle="Projects" pageDesc="All the projects I've worked on.">
     <ul class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-      {sortedProjects.map(project => <ProjectCard project={project} />)}
+      {sortedProjects.map(project => (
+        <ProjectCard project={project} />
+      ))}
     </ul>
   </Main>
   <Footer />

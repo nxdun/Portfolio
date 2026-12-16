@@ -31,9 +31,7 @@ const hasUrls = Array.isArray(urls) && urls.length > 0;
 >
   <div class="flex h-full max-h-full flex-col">
     <!-- Header with Title and Close Button -->
-    <div
-      class="sticky top-0 z-10 border-b border-border bg-background px-6 py-5 md:px-10 md:py-6"
-    >
+    <div class="sticky top-0 z-10 border-b border-border bg-background px-6 py-5 md:px-10 md:py-6">
       <div class="mx-auto flex w-full max-w-5xl flex-col">
         <div class="flex items-start justify-between">
           <div class="flex-1">
@@ -56,50 +54,48 @@ const hasUrls = Array.isArray(urls) && urls.length > 0;
         </div>
 
         <!-- Project URLs (Horizontal Cards) -->
-        {
-          hasUrls && (
-            <div class="mt-4 flex flex-wrap items-center gap-2.5">
-              {urls.map(link => {
-                const IconImg = link.iconName
-                  ? getUiIcon(link.iconName) || getTagIcon(link.iconName)
-                  : null;
-                const linkText = link.description?.trim() || link.label;
-                return (
-                  <a
-                    href={link.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="inline-flex items-center gap-2 rounded-full bg-accent/12 px-3.5 py-2 text-sm leading-none font-medium text-accent transition-all duration-200 hover:-translate-y-0.5 hover:bg-accent hover:text-white focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none"
-                    title={link.description}
-                  >
-                    {IconImg ? (
-                      <span
-                        class="icon-container block size-4.5 shrink-0"
-                        set:html={IconImg}
+        {hasUrls && (
+          <div class="mt-4 flex flex-wrap items-center gap-2.5">
+            {urls.map(link => {
+              const IconImg = link.iconName
+                ? getUiIcon(link.iconName) || getTagIcon(link.iconName)
+                : null;
+              const linkText = link.description?.trim() || link.label;
+              return (
+                <a
+                  href={link.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="inline-flex items-center gap-2 rounded-full bg-accent/12 px-3.5 py-2 text-sm leading-none font-medium text-accent transition-all duration-200 hover:-translate-y-0.5 hover:bg-accent hover:text-white focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:outline-none"
+                  title={link.description}
+                >
+                  {IconImg ? (
+                    <span
+                      class="icon-container block size-4.5 shrink-0"
+                      set:html={IconImg}
+                    />
+                  ) : (
+                    <svg
+                      class="size-4 shrink-0"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                      aria-hidden="true"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4m-4-6l6-6m0 0l-6 6"
                       />
-                    ) : (
-                      <svg
-                        class="size-4 shrink-0"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                        aria-hidden="true"
-                      >
-                        <path
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                          stroke-width="2"
-                          d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4m-4-6l6-6m0 0l-6 6"
-                        />
-                      </svg>
-                    )}
-                    <span>{linkText}</span>
-                  </a>
-                );
-              })}
-            </div>
-          )
-        }
+                    </svg>
+                  )}
+                  <span>{linkText}</span>
+                </a>
+              );
+            })}
+          </div>
+        )}
       </div>
     </div>
 
@@ -107,72 +103,64 @@ const hasUrls = Array.isArray(urls) && urls.length > 0;
     <div class="flex-1 overflow-y-auto p-6 md:p-10">
       <div class="mx-auto flex w-full max-w-5xl flex-col space-y-8">
         <!-- Description -->
-        <div
-          class="prose max-w-none text-foreground/90 md:text-lg dark:prose-invert"
-        >
+        <div class="prose max-w-none text-foreground/90 md:text-lg dark:prose-invert">
           <p class="leading-relaxed">{full_desc || short_desc}</p>
         </div>
 
         <!-- Tags Section -->
         <div class="flex flex-wrap gap-2">
-          {
-            tags.icon.map(t => {
-              const IconImg = getTagIcon(t.iconName);
-              return (
-                <span
-                  class="flex items-center justify-center p-1 transition-all hover:scale-110"
-                  title={t.name}
-                >
-                  {IconImg && (
-                    <span
-                      class="icon-container block size-8"
-                      set:html={IconImg}
-                    />
-                  )}
-                </span>
-              );
-            })
-          }
-          {
-            tags.noIcon.map(tag => (
+          {tags.icon.map(t => {
+            const IconImg = getTagIcon(t.iconName);
+            return (
               <span
-                class="project-tag rounded-md px-3 py-1.5 text-base"
-                style={`--tag-hue: ${getTagHue(tag)}`}
+                class="flex items-center justify-center p-1 transition-all hover:scale-110"
+                title={t.name}
               >
-                {tag}
+                {IconImg && (
+                  <span
+                    class="icon-container block size-8"
+                    set:html={IconImg}
+                  />
+                )}
               </span>
-            ))
-          }
+            );
+          })}
+          {tags.noIcon.map(tag => (
+            <span
+              class="project-tag rounded-md px-3 py-1.5 text-base"
+              style={`--tag-hue: ${getTagHue(tag)}`}
+            >
+              {tag}
+            </span>
+          ))}
         </div>
 
         <!-- Gallery Section -->
-        {
-          photos && photos.length > 0 && (
-            <div class="space-y-6 pt-6 md:pt-10">
-              <h3 class="border-b border-border pb-3 text-xl font-semibold">
-                Gallery
-              </h3>
-              <div class="grid grid-cols-1 gap-6 md:gap-8">
-                {photos.map(url => (
-                  <div
-                    class="image-wrapper relative flex min-h-75 w-full flex-col items-center justify-center overflow-hidden rounded-lg bg-background"
-                    data-src={url}
-                  >
-                    <div class="pointer-events-none absolute inset-0 z-0 h-full w-full">
-                      <Loader
-                        mode="attached"
-                        isSkeleton={true}
-                        spotlight="none"
-                        sweepCount={10}
-                        class="h-full w-full bg-transparent!"
-                      />
-                    </div>
+        {photos && photos.length > 0 && (
+          <div class="space-y-6 pt-6 md:pt-10">
+            <h3 class="border-b border-border pb-3 text-xl font-semibold">
+              Gallery
+            </h3>
+            <div class="grid grid-cols-1 gap-6 md:gap-8">
+              {photos.map(url => (
+                <div
+                  class="image-wrapper relative flex min-h-75 w-full flex-col items-center justify-center overflow-hidden rounded-lg bg-background"
+                  data-src={url}
+                >
+                  <div class="pointer-events-none absolute inset-0 z-0 h-full w-full">
+                    <Loader
+                      mode="attached"
+                      isSkeleton={true}
+                      spotlight="none"
+                      sweepCount={10}
+                      class="h-full w-full bg-transparent!"
+                    />
                   </div>
-                ))}
-              </div>
+                </div>
+              ))}
             </div>
-          )
-        }
+          </div>
+        )}
       </div>
     </div>
   </div>
