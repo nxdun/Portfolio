@@ -16,9 +16,12 @@ import { RECAPTCHA_SITE_KEY } from "astro:env/server";
       data-site-key={RECAPTCHA_SITE_KEY}
     >
       <div>
-        <label for="name" class="mb-1 block text-sm font-medium text-foreground"
-          >Name</label
+        <label
+          for="contact-name"
+          class="mb-1 block text-sm font-medium text-foreground"
         >
+          Name
+        </label>
         <input
           type="text"
           name="name"
@@ -31,9 +34,11 @@ import { RECAPTCHA_SITE_KEY } from "astro:env/server";
 
       <div>
         <label
-          for="email"
-          class="mb-1 block text-sm font-medium text-foreground">Email</label
+          for="contact-email"
+          class="mb-1 block text-sm font-medium text-foreground"
         >
+          Email
+        </label>
         <input
           type="email"
           name="email"
@@ -46,10 +51,11 @@ import { RECAPTCHA_SITE_KEY } from "astro:env/server";
 
       <div>
         <label
-          for="purpose"
+          for="contact-purpose"
           class="mb-1 block text-sm font-medium text-foreground"
-          >Inquiry Type</label
         >
+          Inquiry Type
+        </label>
         <input
           type="text"
           name="purpose"
@@ -62,9 +68,11 @@ import { RECAPTCHA_SITE_KEY } from "astro:env/server";
 
       <div>
         <label
-          for="message"
-          class="mb-1 block text-sm font-medium text-foreground">Message</label
+          for="contact-message"
+          class="mb-1 block text-sm font-medium text-foreground"
         >
+          Message
+        </label>
         <textarea
           name="message"
           id="contact-message"
@@ -78,7 +86,7 @@ import { RECAPTCHA_SITE_KEY } from "astro:env/server";
       <div class="mt-4 flex justify-center">
         <button
           type="submit"
-          class="flex w-full items-center justify-center rounded-lg bg-accent px-8 py-3 text-sm font-bold text-background transition-colors hover:bg-accent/90 focus:ring-4 focus:ring-accent/50 sm:w-auto"
+          class="flex w-full items-center justify-center rounded-lg bg-[#5c40e6] px-8 py-3 text-sm font-bold text-white transition-colors hover:bg-[#4d32d0] focus:ring-4 focus:ring-[#5c40e6]/50 sm:w-auto"
         >
           Send Inquiry
         </button>

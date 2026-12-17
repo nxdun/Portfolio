@@ -1,11 +1,11 @@
 {
   "name": "nuus-portfolio",
   "type": "module",
-  "version": "4.1.0",
-  "packageManager": "pnpm@10.33.2",
+  "version": "4.2.0",
+  "packageManager": "pnpm@12.29.0",
   "scripts": {
     "dev": "astro dev --host",
-    "build": "astro check && astro build && pagefind --site dist/client && cp -r dist/client/pagefind public/",
+    "build": "astro check && astro build && pagefind --site .cloudflare/output/v1/workers/default/assets && cp -r .cloudflare/output/v1/workers/default/assets/pagefind public/",
     "preview": "astro preview",
     "deploy": "pnpm build && wrangler deploy -e production",
     "sync": "astro sync",
@@ -15,45 +15,41 @@
     "lint": "eslint ."
   },
   "dependencies": {
-    "@astrojs/cloudflare": "^14.2.5",
-    "@astrojs/markdown-remark": "^7.2.4",
-    "@astrojs/rss": "^4.0.19",
-    "@astrojs/sitemap": "^3.7.3",
-    "@tailwindcss/vite": "^4.3.3",
-    "astro": "^7.2.7",
-    "concurrently": "^10.0.5",
+    "@astrojs/cloudflare": "^15.0.0",
+    "@astrojs/markdown-remark": "^7.4.0",
+    "@astrojs/rss": "^4.0.20",
+    "@astrojs/sitemap": "^3.7.8",
+    "@tailwindcss/vite": "^4.3.5",
+    "astro": "^7.5.2",
+    "concurrently": "^10.1.0",
     "dayjs": "^1.11.23",
     "lodash.kebabcase": "^4.1.1",
-    "minimatch": "10.2.6",
+    "minimatch": "^11.0.13",
     "remark-collapse": "^0.1.2",
     "remark-toc": "^9.0.0",
-    "satori": "^0.33.4",
-    "sharp": "^0.35.3",
+    "satori": "^0.65.0",
+    "sharp": "^0.35.6",
     "slugify": "^1.6.9",
-    "tailwindcss": "^4.3.3"
+    "tailwindcss": "^4.3.5"
   },
   "devDependencies": {
-    "@astrojs/check": "^0.9.10",
-    "@pagefind/default-ui": "^1.5.2",
-    "@shikijs/transformers": "^4.4.3",
+    "@astrojs/check": "^0.9.12",
+    "@cloudflare/workers-types": "^5.20261129.1",
+    "@pagefind/default-ui": "^1.6.0",
+    "@shikijs/transformers": "^4.6.1",
     "@tailwindcss/typography": "^0.5.20",
     "@types/lodash.kebabcase": "^4.1.9",
-    "@typescript-eslint/parser": "^8.68.0",
-    "eslint": "^10.9.1",
-    "eslint-plugin-astro": "^3.1.0",
-    "globals": "^17.11.0",
-    "pagefind": "^1.5.2",
-    "prettier": "^3.9.6",
-    "prettier-plugin-astro": "^0.14.1",
+    "@typescript-eslint/parser": "^8.76.0",
+    "cf": "^1.1.0",
+    "eslint": "^10.17.0",
+    "eslint-plugin-astro": "^3.2.3",
+    "globals": "^17.15.0",
+    "pagefind": "^1.6.0",
+    "prettier": "^3.10.3",
+    "prettier-plugin-astro": "^1.1.2",
     "prettier-plugin-tailwindcss": "^0.8.1",
-    "typescript": "^5.9.3",
-    "typescript-eslint": "^8.68.0",
-    "wrangler": "^4.126.0"
-  },
-  "pnpm": {
-    "overrides": {
-      "undici": ">=7.24.0",
-      "fast-xml-parser": ">=5.5.7"
-    }
+    "typescript": "~6.0.0",
+    "typescript-eslint": "^8.76.0",
+    "wrangler": "^4.173.1"
   }
 }

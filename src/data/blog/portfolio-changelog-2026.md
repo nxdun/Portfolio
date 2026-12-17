@@ -2,7 +2,7 @@
 title: Portfolio Changelog - 2026 Updates
 author: nadzu
 pubDatetime: 2026-05-21T11:21:39+05:30
-modDatetime: 2026-09-27T12:09:00+05:30
+modDatetime: 2026-12-04T12:30:00+05:30
 slug: portfolio-changelog
 featured: true
 draft: false
@@ -15,6 +15,37 @@ description: Changelog and updates for the portfolio interface.
 ## Future updates - Backlog
 
 - _Loader Component and Skeleton Enhancement_
+
+## v4.2.0 - 2026-12-04
+
+- <a href="https://github.com/nxdun/Portfolio/pull/52" target="_blank" rel="noopener noreferrer"><code>#52</code></a> [chore(deps+seo)] Dependency audit fixes, CI hardening, OG metadata, and repo cleanup
+  - Added `fflate` and `postcss-selector-parser` overrides in `pnpm-workspace.yaml` to resolve dependency audit findings, removed unused `concurrently` and direct `minimatch`, and moved build-only packages to `devDependencies`.
+  - Hardened CI and deploy workflows with `pnpm install --frozen-lockfile`, `actions/checkout@v4`, Node `24.16.0`, and pnpm caching in `manual-deploy.yml`.
+  - Enabled `export const prerender = true` on `/og.png` (`src/pages/og.png.ts`) for static prerendering on Cloudflare Workers.
+  - Enhanced Open Graph metadata in `Layout.astro` and `PostDetails.astro` (`og:type`, `og:site_name`, `og:locale`, image dimensions/alt, `article:tag`) and added per-project title/description metadata in `src/pages/projects/[...slug].astro`.
+  - Refreshed `public/nadzu-og.jpg` and `public/PageSpeed Insights.png` (plus updated PageSpeed links in `README.md`).
+  - Removed obsolete Cloudflare Pages (`functions/api/v1/contributions.ts`, `public/_routes.json`), Docker (`Dockerfile`, `docker-compose.yml`), `ARCHITECTURE.md`, and stale `dist-pages` references.
+
+- <a href="https://github.com/nxdun/Portfolio/pull/51" target="_blank" rel="noopener noreferrer"><code>#51</code></a> [feat(tools)] Remove AIO downloader and update dependencies
+  - Removed `src/features/aio-downloader` and unregistered `aio` from the `/tools` catalog, registry, shared types, and page layout.
+  - Updated `README.md` and `tool-query-params-2026.md` to reflect Base64 as the active tool.
+  - Upgraded to `pnpm@12.25.1`, migrated `onlyBuiltDependencies` to `allowBuilds` and overrides into `pnpm-workspace.yaml`, updated CI Node/pnpm setup, and refreshed project dependencies.
+
+## v4.1.2 - 2026-11-23
+
+- <a href="https://github.com/nxdun/Portfolio/pull/50" target="_blank" rel="noopener noreferrer"><code>#50</code></a> [fix(ui)] Contrast improvements, dark mode default, and layout polish
+  - Set default theme color scheme to `dark` across all entrypoints.
+  - Fixed contact form submit button contrast by using solid ultraviolet (`#5c40e6`) with white text (6.3:1 contrast ratio across both themes).
+  - Brightened dark mode `--accent` color to `#8e70f8` to achieve a 5.0:1 contrast ratio against `#16161a` (exceeding WCAG AA 4.5:1).
+  - Fixed light theme text selection contrast by using solid accent background (`selection:bg-accent`) with white text (6.3:1 contrast ratio).
+  - Added spacing around breadcrumb separators (`Home » Posts`).
+  - Fixed missing whitespace in footer reCAPTCHA legal notice.
+  - Kept "View Details" button direct-clickable on all project cards with separate expand toggle for overflowing cards.
+  - Replaced empty `src=""` on image viewer with transparent SVG data URI to prevent redundant root document requests.
+
+## v4.1.1 - 2026-11-10
+
+- [chore(deps)] Update dependencies
 
 ## v4.1.0 - 2026-09-27
 

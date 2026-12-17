@@ -11,12 +11,11 @@ import Loader from "@/components/core/Loader.astro";
   <button
     id="iv-close-bg"
     class="absolute inset-0 z-0 h-full w-full cursor-zoom-out border-none bg-transparent outline-none"
-    aria-label="Close image viewer"></button>
+    aria-label="Close image viewer"
+  ></button>
 
   <!-- Control Header -->
-  <div
-    class="pointer-events-none absolute top-0 left-0 z-20 flex w-full items-center justify-end p-4"
-  >
+  <div class="pointer-events-none absolute top-0 left-0 z-20 flex w-full items-center justify-end p-4">
     <button
       id="iv-close-btn"
       class="pointer-events-auto rounded-full bg-white/10 p-2 text-white transition-colors hover:bg-white/20 focus:outline-none"
@@ -42,7 +41,7 @@ import Loader from "@/components/core/Loader.astro";
   >
     <img
       id="iv-image"
-      src=""
+      src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E"
       alt="Interactive Viewer"
       class="max-h-full max-w-full origin-center object-contain opacity-0 transition-opacity duration-200 ease-out select-none"
       draggable="false"
