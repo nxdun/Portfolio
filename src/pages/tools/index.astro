@@ -39,27 +39,25 @@ const defaultToolDocsUrl = getToolQueryParamsDocsUrl(
           Choose a utility to start.
         </p>
         <ul id="tool-selector-list" class="grid gap-2 overflow-y-auto pr-1">
-          {
-            TOOL_CATALOG.map(tool => (
-              <li>
-                <button
-                  data-tool-key={tool.key}
-                  data-tool-docs-url={getToolQueryParamsDocsUrl(
-                    SITE.website,
-                    tool.key
-                  )}
-                  class="tool-select-btn w-full rounded-xl border border-border/70 bg-background px-3 py-2.5 text-left"
-                >
-                  <span class="tool-select-title block text-sm font-semibold">
-                    {tool.title}
-                  </span>
-                  <span class="tool-select-desc mt-0.5 block text-xs opacity-75">
-                    {tool.description}
-                  </span>
-                </button>
-              </li>
-            ))
-          }
+          {TOOL_CATALOG.map(tool => (
+            <li>
+              <button
+                data-tool-key={tool.key}
+                data-tool-docs-url={getToolQueryParamsDocsUrl(
+                  SITE.website,
+                  tool.key
+                )}
+                class="tool-select-btn w-full rounded-xl border border-border/70 bg-background px-3 py-2.5 text-left"
+              >
+                <span class="tool-select-title block text-sm font-semibold">
+                  {tool.title}
+                </span>
+                <span class="tool-select-desc mt-0.5 block text-xs opacity-75">
+                  {tool.description}
+                </span>
+              </button>
+            </li>
+          ))}
         </ul>
       </aside>
 
@@ -110,9 +108,9 @@ const defaultToolDocsUrl = getToolQueryParamsDocsUrl(
                 class="icon-container hidden [&_svg]:size-3"
                 set:html={IconMaximize}
               />
-              <span class="sr-only" id="selector-toggle-text"
-                >Hide Selector</span
-              >
+              <span class="sr-only" id="selector-toggle-text">
+                Hide Selector
+              </span>
             </button>
           </div>
 
@@ -127,13 +125,11 @@ const defaultToolDocsUrl = getToolQueryParamsDocsUrl(
               id="tool-select-mobile"
               class="w-full rounded-lg border border-border/70 bg-muted/20 px-3 py-2 text-sm"
             >
-              {
-                TOOL_CATALOG.map(tool => (
-                  <option value={tool.key}>
-                    {tool.title} · {tool.description}
-                  </option>
-                ))
-              }
+              {TOOL_CATALOG.map(tool => (
+                <option value={tool.key}>
+                  {tool.title} · {tool.description}
+                </option>
+              ))}
             </select>
           </section>
 

@@ -34,5 +34,5 @@ export default [
       ],
     },
   },
-  { ignores: ["dist/**", ".astro", "public/pagefind/**"] },
+  { ignores: ["dist/**", ".astro", ".cloudflare", "public/pagefind/**"] },
 ];

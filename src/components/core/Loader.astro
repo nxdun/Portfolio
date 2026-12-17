@@ -87,33 +87,29 @@ const spotlightEnabled = spotlight !== "none";
         {edgeHighlight && <span class="loader-edge" />}
       </div>
 
-      {
-        hasContent && (
-          <span class="loader-icon">
-            {contentHref ? (
-              <a class="loader-action" href={contentHref}>
-                {isContentHtml ? (
-                  <span set:html={loaderContent} />
-                ) : (
-                  loaderContent
-                )}
-              </a>
-            ) : isContentHtml ? (
-              <span set:html={loaderContent} />
-            ) : (
-              loaderContent
-            )}
-          </span>
-        )
-      }
+      {hasContent && (
+        <span class="loader-icon">
+          {contentHref ? (
+            <a class="loader-action" href={contentHref}>
+              {isContentHtml ? (
+                <span set:html={loaderContent} />
+              ) : (
+                loaderContent
+              )}
+            </a>
+          ) : isContentHtml ? (
+            <span set:html={loaderContent} />
+          ) : (
+            loaderContent
+          )}
+        </span>
+      )}
 
-      {
-        message && (
-          <div class="loader-content">
-            <p class="loader-message">{message}</p>
-          </div>
-        )
-      }
+      {message && (
+        <div class="loader-content">
+          <p class="loader-message">{message}</p>
+        </div>
+      )}
     </div>
   </div>
 </div>

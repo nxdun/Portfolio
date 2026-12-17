@@ -38,37 +38,28 @@ const dialogId = `dialog-${projectId}`;
       class="card-content flex w-full grow flex-col items-center overflow-hidden transition-all duration-300"
       style="max-height: 180px;"
     >
-      <div
-        class="mb-4 flex w-full flex-wrap items-center justify-center gap-x-1.5 gap-y-2 text-foreground/75 transition-colors group-hover:text-foreground"
-      >
-        {
-          tags.icon.map(t => {
-            const IconImg = getTagIcon(t.iconName);
-            return (
-              <span
-                class="flex items-center justify-center p-1 transition-all hover:scale-110"
-                title={t.name}
-              >
-                {IconImg && (
-                  <span
-                    class="icon-container block size-5"
-                    set:html={IconImg}
-                  />
-                )}
-              </span>
-            );
-          })
-        }
-        {
-          tags.noIcon.map(tag => (
+      <div class="mb-4 flex w-full flex-wrap items-center justify-center gap-x-1.5 gap-y-2 text-foreground/75 transition-colors group-hover:text-foreground">
+        {tags.icon.map(t => {
+          const IconImg = getTagIcon(t.iconName);
+          return (
             <span
-              class="project-tag rounded-md px-2 py-1 text-[0.7rem] font-medium tracking-wide"
-              style={`--tag-hue: ${getTagHue(tag)}`}
+              class="flex items-center justify-center p-1 transition-all hover:scale-110"
+              title={t.name}
             >
-              {tag}
+              {IconImg && (
+                <span class="icon-container block size-5" set:html={IconImg} />
+              )}
             </span>
-          ))
-        }
+          );
+        })}
+        {tags.noIcon.map(tag => (
+          <span
+            class="project-tag rounded-md px-2 py-1 text-[0.7rem] font-medium tracking-wide"
+            style={`--tag-hue: ${getTagHue(tag)}`}
+          >
+            {tag}
+          </span>
+        ))}
       </div>
 
       <p class="mb-4 max-w-[56ch] text-sm leading-relaxed text-foreground/85">
@@ -77,9 +68,7 @@ const dialogId = `dialog-${projectId}`;
     </div>
 
     <div class="mt-auto flex w-full items-center justify-center pt-4">
-      <button
-        class="action-btn inline-flex cursor-pointer items-center rounded-full border border-border/80 px-3 py-1 text-xs font-semibold tracking-wide text-foreground/75 transition-colors group-hover:border-accent/70 group-hover:text-accent focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-hidden"
-      >
+      <button class="action-btn inline-flex cursor-pointer items-center rounded-full border border-border/80 px-3 py-1 text-xs font-semibold tracking-wide text-foreground/75 transition-colors group-hover:border-accent/70 group-hover:text-accent focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-hidden">
         View Details &rarr;
       </button>
     </div>
