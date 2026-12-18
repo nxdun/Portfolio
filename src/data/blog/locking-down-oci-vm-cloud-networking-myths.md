@@ -6,11 +6,11 @@ slug: locking-down-oci-vm-cloud-networking-myths
 featured: true
 draft: false
 tags:
-- oci
-- networking
-- linux
-- security
-- tailscale
+  - oci
+  - networking
+  - linux
+  - security
+  - tailscale
 description: "Auditing an old Oracle Cloud free-tier account exposed 2.4 GB of SSH bot-scan journal bloat and 4 flawed mental models about OCI VCNs, Security Lists, NSGs, and Tailscale."
 ---
 
@@ -53,14 +53,16 @@ sudo systemctl restart systemd-journald
 
 ## 4 Things I Got Wrong About OCI Networking
 
-*(If you come from AWS: OCI's `VCN` is a `VPC`, and an `NSG` is roughly a `Security Group`.)*
+_(If you come from AWS: OCI's `VCN` is a `VPC`, and an `NSG` is roughly a `Security Group`.)_
 
 Instead of guessing rules, I traced a packet from the public internet down to `sshd` and wrote down my assumptions first. Four of them were flat-out wrong.
 
 ### 1. Assuming "no NSG attached" meant allow-all
+
 OCI is deny-by-default. Neither of my VMs had an NSG attached to their <abbr title="Virtual Network Interface Card">VNIC</abbr>, which means the NSG layer was allowing nothing. The only reason the VMs were wide open was the `0.0.0.0/0` ingress rule sitting on the **Subnet Security List**.
 
 ### 2. Thinking Security List and NSG run sequentially
+
 I initially planned to lock down the NSGs and leave TCP 22 open on the Subnet Security List as an "emergency switch" in case I locked myself out. That breaks the whole fix.
 
 At the VNIC, OCI combines the Subnet Security List and the VNIC's NSGs using **logical `OR`** (the union of all allow rules). Leaving port 22 on the Security List overrides every NSG in that subnet.
@@ -68,12 +70,14 @@ At the VNIC, OCI combines the Subnet Security List and the VNIC's NSGs using **l
 The actual point of NSGs is **micro-segmentation**: giving each VM its own ingress rules without splitting everything into separate subnets and duplicating Security Lists. If you actually get locked out, use an OCI Instance Console Connection or add a temporary `/32` rule for your own IP.
 
 ### 3. Confusing the VNIC firewall with `iptables`/`ufw`
+
 I originally grouped the VNIC and `ufw` together as "VM-level firewalls." They are completely separate boundaries:
 
 - **VNIC (Security Lists + NSGs):** Runs at the hypervisor/cloud network layer. Even if someone gets `root` on the Linux guest, they cannot touch these rules without separate OCI IAM access.
 - **`ufw` / `iptables`:** Runs inside the Linux kernel.
 
 ### 4. Duplicating egress rules into every NSG
+
 Because Security Lists and NSGs are OR'd together, copying standard outbound <abbr title="Outbound traffic leaving the VM">egress</abbr> rules into every NSG is pointless. Put shared egress once in the Subnet Security List and keep NSGs strictly for per-VM ingress.
 
 ## The Actual Packet Path
@@ -94,6 +98,7 @@ Internet
 Changing SSH to a random port buys a few hours before scanners find it anyway. Dropping public SSH completely and routing access over Tailscale is cleaner.
 
 ### 1. Restrict SSH to `tailscale0` in UFW
+
 Keep your current SSH session open and verify changes in a second terminal before closing anything:
 
 ```bash
@@ -106,6 +111,7 @@ sudo ufw delete <RULE_NUM>
 I left `sshd_config` alone instead of pinning `ListenAddress` to the Tailscale IP. Hardcoding `ListenAddress` can fail on reboot if `sshd` starts before `tailscaled` brings the interface up; firewalling on `tailscale0` avoids that boot race.
 
 ### 2. Remove TCP 22 from OCI and allow UDP 41641
+
 - **Subnet Security List:** Keep baseline egress. Delete `0.0.0.0/0 -> TCP 22`.
 - **VM NSG:** Allow inbound **UDP `41641`**.
 
