@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-const DEFAULT_CHANGELOG = "src/data/blog/portfolio-changelog-2026.md";
+const DEFAULT_CHANGELOG = "src/data/blog/portfolio-changelog-2027.md";
 const RELEASE_HEADING_RE =
   /^##\s+v\.?(\d+\.\d+\.\d+)\s*-\s*(\d{4}-\d{2}-\d{2})\s*$/;
 const ANCHOR_ONLY_RE = /^\s*<a\s+name="[^"]*"\s*><\/a>\s*$/;

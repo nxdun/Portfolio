@@ -10,7 +10,7 @@ BUILD_TIME := $(shell date -u '+%Y-%m-%d_%H:%M:%S_UTC')
 
 VERBOSE ?= true
 MODE ?= production
-CHANGELOG_FILE ?= src/data/blog/portfolio-changelog-2026.md
+CHANGELOG_FILE ?= src/data/blog/portfolio-changelog-2027.md
 RELEASE_NOTES_FILE ?= .release-notes.md
 RELEASE_VERSION ?=
 PREVIEW_NAME ?=
