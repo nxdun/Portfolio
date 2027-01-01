@@ -1,4 +1,9 @@
+import { execFileSync } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
 import { defineConfig, envField, fontProviders } from "astro/config";
+import type { AstroIntegration } from "astro";
+import { unified } from "@astrojs/markdown-remark";
 import tailwindcss from "@tailwindcss/vite";
 import sitemap from "@astrojs/sitemap";
 import remarkToc from "remark-toc";
@@ -14,6 +19,30 @@ import cloudflare from "@astrojs/cloudflare";
 
 process.env.ASTRO_TELEMETRY_DISABLED = "1";
 
+function pagefindIntegration(): AstroIntegration {
+  return {
+    name: "pagefind-index",
+    hooks: {
+      "astro:build:done": () => {
+        const assetsDir = path.resolve(
+          ".cloudflare/output/v1/workers/default/assets"
+        );
+        if (!fs.existsSync(assetsDir)) return;
+        const bin = path.resolve("node_modules/pagefind/lib/runner/bin.cjs");
+        execFileSync(process.execPath, [bin, "--site", assetsDir], {
+          stdio: "inherit",
+        });
+        const generatedDir = path.join(assetsDir, "pagefind");
+        const publicDir = path.resolve("public/pagefind");
+        if (fs.existsSync(generatedDir)) {
+          fs.rmSync(publicDir, { recursive: true, force: true });
+          fs.cpSync(generatedDir, publicDir, { recursive: true });
+        }
+      },
+    },
+  };
+}
+
 // core from: https://astro.build/config
 export default defineConfig({
   site: SITE.website,
@@ -22,10 +51,16 @@ export default defineConfig({
     sitemap({
       filter: page => SITE.showArchives || !page.endsWith("/archives"),
     }),
+    pagefindIntegration(),
   ],
 
   markdown: {
-    remarkPlugins: [remarkToc, [remarkCollapse, { test: "Table of contents" }]],
+    processor: unified({
+      remarkPlugins: [
+        remarkToc,
+        [remarkCollapse, { test: "Table of contents" }],
+      ],
+    }),
     shikiConfig: {
       // visit me https://shiki.style/themes
       // for code blocks and diff syntax highlighting

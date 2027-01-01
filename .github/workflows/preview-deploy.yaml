@@ -1,0 +1,353 @@
+name: Deploy PR Preview
+
+permissions:
+  contents: read
+
+on:
+  issue_comment:
+    types:
+      - created
+  pull_request:
+    types:
+      - closed
+
+env:
+  PROJECT_NAME: "nuus-portfolio"
+  PREVIEW_WORKER: "nuus-portfolio-preview"
+  CF_SEND_TELEMETRY: "false"
+
+jobs:
+  validate-and-ack:
+    name: Validate Preview Request
+    if: >-
+      github.event_name == 'issue_comment' &&
+      github.event.issue.pull_request &&
+      contains(github.event.comment.body, '/preview')
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+    outputs:
+      AUTHORIZED: ${{ steps.check.outputs.AUTHORIZED }}
+      HEAD_SHA: ${{ steps.check.outputs.HEAD_SHA }}
+      SHORT_SHA: ${{ steps.check.outputs.SHORT_SHA }}
+      PR_NUMBER: ${{ steps.check.outputs.PR_NUMBER }}
+      PREVIEW_NAME: ${{ steps.check.outputs.PREVIEW_NAME }}
+
+    steps:
+      - name: Authorize command and post start comment
+        id: check
+        uses: actions/github-script@v9
+        env:
+          AUTHORIZED_USERS: ${{ vars.AUTHORIZED_USERS }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        with:
+          script: |
+            const body = (context.payload.comment?.body || "").trim();
+            if (body !== "/preview") {
+              core.info("Comment is not an exact /preview command; skipping.");
+              core.setOutput("AUTHORIZED", "false");
+              return;
+            }
+
+            const allowed = (process.env.AUTHORIZED_USERS || "")
+              .split(/[\s,]+/)
+              .map(u => u.trim())
+              .filter(Boolean);
+            const actor = context.payload.comment.user.login;
+            if (!allowed.includes(actor)) {
+              core.info(`User '${actor}' is not in AUTHORIZED_USERS; skipping.`);
+              core.setOutput("AUTHORIZED", "false");
+              return;
+            }
+
+            const prNumber = context.issue.number;
+            const { data: pr } = await github.rest.pulls.get({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              pull_number: prNumber,
+            });
+
+            if (pr.state !== "open") {
+              core.info(`PR #${prNumber} is not open; skipping.`);
+              core.setOutput("AUTHORIZED", "false");
+              return;
+            }
+
+            const repoFullName = `${context.repo.owner}/${context.repo.repo}`;
+            if (!pr.head.repo || pr.head.repo.full_name !== repoFullName) {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: prNumber,
+                body: "⚠️ Preview deploy skipped: fork PRs are not allowed to access deployment secrets.",
+              });
+              core.setOutput("AUTHORIZED", "false");
+              return;
+            }
+
+            const headSha = pr.head.sha;
+            const shortSha = headSha.slice(0, 8);
+            const previewName = `pr-${prNumber}`;
+
+            core.setOutput("AUTHORIZED", "true");
+            core.setOutput("HEAD_SHA", headSha);
+            core.setOutput("SHORT_SHA", shortSha);
+            core.setOutput("PR_NUMBER", String(prNumber));
+            core.setOutput("PREVIEW_NAME", previewName);
+
+            const runUrl = process.env.RUN_URL;
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: prNumber,
+              body: [
+                `⏳ Your Preview deployment (\`${previewName}\`) started for \`${shortSha}\`...`,
+                `**GitHub Action Run**: [${runUrl}](${runUrl})`,
+              ].join("\n"),
+            });
+
+  deploy-preview:
+    name: Build and Deploy Preview
+    needs: [validate-and-ack]
+    if: needs.validate-and-ack.outputs.AUTHORIZED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    concurrency:
+      group: preview-pr-${{ needs.validate-and-ack.outputs.PR_NUMBER }}
+      cancel-in-progress: true
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+
+    steps:
+      - name: Checkout PR commit
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.validate-and-ack.outputs.HEAD_SHA }}
+          fetch-depth: 1
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Use Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24.22.0"
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Deploy Cloudflare Worker Preview
+        id: deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PREVIEW_NAME: ${{ needs.validate-and-ack.outputs.PREVIEW_NAME }}
+        run: |
+          set -euo pipefail
+          make deploy-preview PREVIEW_NAME="$PREVIEW_NAME" PREVIEW_RESULT_FILE=".preview-deploy.out"
+
+          node -e '
+            const fs = require("node:fs");
+            const raw = fs.readFileSync(".preview-deploy.out", "utf8");
+            // cf previews deploy prints JSON at the end after any build output.
+            // Walk candidate { ... } spans backwards with strict index bounds to handle noisy/trailing braces.
+            let parsed = null;
+            const starts = [];
+            const ends = [];
+            for (let idx = 0; idx < raw.length; idx += 1) {
+              if (raw[idx] === "{") starts.push(idx);
+              else if (raw[idx] === "}") ends.push(idx);
+            }
+            outer: for (let s = starts.length - 1; s >= 0; s -= 1) {
+              const start = starts[s];
+              for (let e = ends.length - 1; e >= 0; e -= 1) {
+                const end = ends[e];
+                if (end < start) break;
+                try {
+                  const obj = JSON.parse(raw.slice(start, end + 1));
+                  if (obj && typeof obj === "object" && (obj.preview_urls || obj.deployment_urls || obj.preview_id)) {
+                    parsed = obj;
+                    break outer;
+                  }
+                } catch {}
+              }
+            }
+            if (!parsed) {
+              console.error("Failed to parse JSON output from cf previews deploy");
+              process.exit(1);
+            }
+            const previewUrl = parsed.preview_urls?.[0] || parsed.deployment_urls?.[0] || "";
+            const deploymentUrl = parsed.deployment_urls?.[0] || "";
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, `PREVIEW_URL=${previewUrl}\n`);
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, `DEPLOYMENT_URL=${deploymentUrl}\n`);
+          '
+
+      - name: Comment preview URL on PR
+        uses: actions/github-script@v9
+        env:
+          PR_NUMBER: ${{ needs.validate-and-ack.outputs.PR_NUMBER }}
+          PREVIEW_NAME: ${{ needs.validate-and-ack.outputs.PREVIEW_NAME }}
+          SHORT_SHA: ${{ needs.validate-and-ack.outputs.SHORT_SHA }}
+          PREVIEW_URL: ${{ steps.deploy.outputs.PREVIEW_URL }}
+          DEPLOYMENT_URL: ${{ steps.deploy.outputs.DEPLOYMENT_URL }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        with:
+          script: |
+            const prNumber = Number(process.env.PR_NUMBER);
+            const previewName = process.env.PREVIEW_NAME;
+            const shortSha = process.env.SHORT_SHA;
+            const previewUrl = process.env.PREVIEW_URL;
+            const deploymentUrl = process.env.DEPLOYMENT_URL;
+            const runUrl = process.env.RUN_URL;
+
+            const lines = [
+              `🚀 Your Preview deployment (\`${previewName}\`) is ready for \`${shortSha}\`!`,
+              previewUrl ? `- **Preview URL**: [${previewUrl}](${previewUrl})` : `- **Preview URL**: *(none returned — check run logs)*`,
+            ];
+            if (deploymentUrl && deploymentUrl !== previewUrl) {
+              lines.push(`- **Deployment URL**: [${deploymentUrl}](${deploymentUrl})`);
+            }
+            lines.push(
+              `- **GitHub Action Run**: [${runUrl}](${runUrl})`,
+              "",
+              "🧹 Preview will be removed automatically when this PR is closed/merged. Comment `/delete preview` to remove early."
+            );
+
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: prNumber,
+              body: lines.join("\n"),
+            });
+
+      - name: Comment failure on PR
+        if: failure()
+        uses: actions/github-script@v9
+        env:
+          PR_NUMBER: ${{ needs.validate-and-ack.outputs.PR_NUMBER }}
+          PREVIEW_NAME: ${{ needs.validate-and-ack.outputs.PREVIEW_NAME }}
+          SHORT_SHA: ${{ needs.validate-and-ack.outputs.SHORT_SHA }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        with:
+          script: |
+            const prNumber = Number(process.env.PR_NUMBER);
+            const previewName = process.env.PREVIEW_NAME;
+            const shortSha = process.env.SHORT_SHA;
+            const runUrl = process.env.RUN_URL;
+
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: prNumber,
+              body: [
+                `❌ Preview deployment (\`${previewName}\`) failed for \`${shortSha}\`.`,
+                `**GitHub Action Run**: [${runUrl}](${runUrl})`,
+              ].join("\n"),
+            });
+
+  delete-preview:
+    name: Delete PR Preview
+    if: >-
+      (github.event_name == 'pull_request' &&
+       github.event.action == 'closed' &&
+       github.event.pull_request.head.repo.full_name == github.repository) ||
+      (github.event_name == 'issue_comment' &&
+       github.event.issue.pull_request &&
+       contains(github.event.comment.body, '/delete preview'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+
+    steps:
+      - name: Authorize delete request
+        id: check
+        uses: actions/github-script@v9
+        env:
+          AUTHORIZED_USERS: ${{ vars.AUTHORIZED_USERS }}
+        with:
+          script: |
+            if (context.eventName === "pull_request") {
+              const prNumber = context.payload.pull_request.number;
+              core.setOutput("SHOULD_DELETE", "true");
+              core.setOutput("PR_NUMBER", String(prNumber));
+              core.setOutput("PREVIEW_NAME", `pr-${prNumber}`);
+              core.setOutput("NOTIFY", "false");
+              return;
+            }
+
+            const body = (context.payload.comment?.body || "").trim();
+            if (body !== "/delete preview") {
+              core.setOutput("SHOULD_DELETE", "false");
+              return;
+            }
+
+            const allowed = (process.env.AUTHORIZED_USERS || "")
+              .split(/[\s,]+/)
+              .map(u => u.trim())
+              .filter(Boolean);
+            const actor = context.payload.comment.user.login;
+            if (!allowed.includes(actor)) {
+              core.info(`User '${actor}' is not in AUTHORIZED_USERS; skipping delete.`);
+              core.setOutput("SHOULD_DELETE", "false");
+              return;
+            }
+
+            const prNumber = context.issue.number;
+            core.setOutput("SHOULD_DELETE", "true");
+            core.setOutput("PR_NUMBER", String(prNumber));
+            core.setOutput("PREVIEW_NAME", `pr-${prNumber}`);
+            core.setOutput("NOTIFY", "true");
+
+      - name: Checkout repository
+        if: steps.check.outputs.SHOULD_DELETE == 'true'
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+
+      - name: Setup pnpm
+        if: steps.check.outputs.SHOULD_DELETE == 'true'
+        uses: pnpm/action-setup@v6
+
+      - name: Use Node.js
+        if: steps.check.outputs.SHOULD_DELETE == 'true'
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24.22.0"
+          cache: "pnpm"
+
+      - name: Install dependencies
+        if: steps.check.outputs.SHOULD_DELETE == 'true'
+        run: pnpm install --frozen-lockfile
+
+      - name: Delete Cloudflare Worker Preview
+        if: steps.check.outputs.SHOULD_DELETE == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PREVIEW_NAME: ${{ steps.check.outputs.PREVIEW_NAME }}
+        run: |
+          make delete-preview PREVIEW_NAME="$PREVIEW_NAME" || true
+
+      - name: Comment deletion confirmation
+        if: steps.check.outputs.SHOULD_DELETE == 'true' && steps.check.outputs.NOTIFY == 'true'
+        uses: actions/github-script@v9
+        env:
+          PR_NUMBER: ${{ steps.check.outputs.PR_NUMBER }}
+          PREVIEW_NAME: ${{ steps.check.outputs.PREVIEW_NAME }}
+        with:
+          script: |
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: Number(process.env.PR_NUMBER),
+              body: `🧹 Preview \`${process.env.PREVIEW_NAME}\` deleted.`,
+            });
