@@ -6,11 +6,11 @@ slug: zero-dollar-autonomous-ai-stack-oci-free-tier
 featured: true
 draft: false
 tags:
-- ai-agents
-- oci
-- linux
-- networking
-- devops
+  - ai-agents
+  - oci
+  - linux
+  - networking
+  - devops
 description: "Running a 24/7 Telegram-controlled AI agent on an Oracle Cloud Always Free 1 GB VM with free APIs, zero-idle-RAM CLI tools, and no open SSH ports."
 ---
 
@@ -22,16 +22,16 @@ The whole trick is refusing to run local browsers or local ML models on the box,
 
 ## The Stack
 
-| Layer | Tool | Why it fits $0 / 1 GB |
-| :--- | :--- | :--- |
-| **Compute** | OCI Always Free Micro (`x86_64`, Ubuntu 20.04) | 952 MiB RAM, 1 OCPU; kept alive with 2 GB swap + `systemd` cap |
-| **Primary LLM** | NVIDIA NIM (`nvidia/nemotron-3.5-super-vl-120b-a12b`) | Free dev tier, 1M context window |
-| **Fallback / Subagents** | OpenRouter [Free Models](https://openrouter.ai/collections/free-models/llms.txt) (`z-ai/glm-5.3:free`) | Handles isolated subagent tasks via `advanced-delegation` |
-| **Web Scraping** | Firecrawl (Free Tier) | Replaces headless Chromium completely |
-| **Speech-to-Text** | Groq (`whisper-large-v3-turbo`) | Free tier via `curl`; no local Whisper |
-| **Private Access** | Tailscale (Personal Free) | Replaces public SSH; direct P2P over UDP `41641` |
-| **Outbound Egress** *(optional)* | Cloudflare WARP + `wireproxy` | Local SOCKS5 on `127.0.0.1:40000` for clean IPs |
-| **File Sync** | `rclone` + Google Drive | 15 GB free, 0 MB idle RAM |
+| Layer                            | Tool                                                                                                   | Why it fits $0 / 1 GB                                          |
+| :------------------------------- | :----------------------------------------------------------------------------------------------------- | :------------------------------------------------------------- |
+| **Compute**                      | OCI Always Free Micro (`x86_64`, Ubuntu 20.04)                                                         | 952 MiB RAM, 1 OCPU; kept alive with 2 GB swap + `systemd` cap |
+| **Primary LLM**                  | NVIDIA NIM (`nvidia/nemotron-3.5-super-vl-120b-a12b`)                                                  | Free dev tier, 1M context window                               |
+| **Fallback / Subagents**         | OpenRouter [Free Models](https://openrouter.ai/collections/free-models/llms.txt) (`z-ai/glm-5.3:free`) | Handles isolated subagent tasks via `advanced-delegation`      |
+| **Web Scraping**                 | Firecrawl (Free Tier)                                                                                  | Replaces headless Chromium completely                          |
+| **Speech-to-Text**               | Groq (`whisper-large-v3-turbo`)                                                                        | Free tier via `curl`; no local Whisper                         |
+| **Private Access**               | Tailscale (Personal Free)                                                                              | Replaces public SSH; direct P2P over UDP `41641`               |
+| **Outbound Egress** _(optional)_ | Cloudflare WARP + `wireproxy`                                                                          | Local SOCKS5 on `127.0.0.1:40000` for clean IPs                |
+| **File Sync**                    | `rclone` + Google Drive                                                                                | 15 GB free, 0 MB idle RAM                                      |
 
 ## 1. Surviving on 952 MiB of RAM
 
@@ -84,7 +84,7 @@ Headless Chromium and local `faster-whisper` will kill a 952 MiB VM on launch, s
 
 The same rule applies to MCP servers. Every idle Python MCP server sits there burning 80–150 MiB of RAM; spin up three and you're out of memory before sending a prompt. Instead, I give the agent standalone CLI binaries: `gh`, `aria2c`, `yt-dlp`, `ffmpeg`, `rclone`, and `wacli` for WhatsApp lookups. When the agent isn't calling them, they use **0 MB of RAM**.
 
-*(Quick Ubuntu 20.04 gotcha: don't compile Go or Rust binaries on a 1 GB VM, and double-check your `GLIBC` version before pulling prebuilt releases.)*
+_(Quick Ubuntu 20.04 gotcha: don't compile Go or Rust binaries on a 1 GB VM, and double-check your `GLIBC` version before pulling prebuilt releases.)_
 
 ### Clean egress with `wireproxy`
 
