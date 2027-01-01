@@ -9,6 +9,7 @@ PROJECT_VERSION ?= $(shell node -e "console.log(require('./package.json').versio
 BUILD_TIME := $(shell date -u '+%Y-%m-%d_%H:%M:%S_UTC')
 
 VERBOSE ?= true
+MODE ?= production
 DIST_DIR := dist
 NODE_MODULES := node_modules
 BUILD_ARTIFACTS := $(DIST_DIR) $(NODE_MODULES) .astro public/pagefind
@@ -66,8 +67,8 @@ dev: $(NODE_MODULES)/.install-timestamp ## Run dev server (pnpm dev)
 build: $(DIST_DIR)/.build-timestamp ## Build production (pnpm build)
 
 $(DIST_DIR)/.build-timestamp: $(NODE_MODULES)/.install-timestamp $(shell find src -type f 2>/dev/null)
-	$(SAY) "$(BLUE)Building $(PROJECT_NAME)...$(NC)"
-	$(Q)pnpm run build
+	$(SAY) "$(BLUE)Building $(PROJECT_NAME) ($(MODE))...$(NC)"
+	$(Q)pnpm exec astro check && pnpm exec astro build --mode $(MODE) && pnpm exec pagefind --site .cloudflare/output/v1/workers/default/assets && cp -r .cloudflare/output/v1/workers/default/assets/pagefind public/
 	$(Q)touch $@
 	$(SAY) "$(GREEN) Build completed at $(BUILD_TIME)$(NC)"
 
@@ -77,13 +78,13 @@ preview: $(DIST_DIR)/.build-timestamp ## Preview build (pnpm preview)
 
 deploy: guard-production clean install format-check ## Deploy (pnpm deploy)
 	$(SAY) "$(GREEN)Deploying $(PROJECT_NAME)...$(NC)"
-	$(Q)CLOUDFLARE_ENV=production pnpm run build
-	$(Q)pnpm wrangler deploy --env production
+	$(Q)$(MAKE) build MODE=production
+	$(Q)pnpm exec cf deploy --prebuilt --mode production
 
 d-p: $(NODE_MODULES)/.install-timestamp ## Deploy preview branch
 	$(SAY) "$(YELLOW)Deploying preview...$(NC)"
-	$(Q)CLOUDFLARE_ENV=preview pnpm run build
-	$(Q)pnpm wrangler deploy --env preview
+	$(Q)$(MAKE) build MODE=preview
+	$(Q)pnpm exec cf deploy --prebuilt --mode preview
 
 # -----------------------
 # Code Quality

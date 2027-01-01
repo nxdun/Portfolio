@@ -7,7 +7,7 @@
     "dev": "astro dev --host",
     "build": "astro check && astro build && pagefind --site .cloudflare/output/v1/workers/default/assets && cp -r .cloudflare/output/v1/workers/default/assets/pagefind public/",
     "preview": "astro preview",
-    "deploy": "pnpm build && wrangler deploy -e production",
+    "deploy": "pnpm build && cf deploy --prebuilt --mode production",
     "sync": "astro sync",
     "astro": "astro",
     "format:check": "prettier --check .",

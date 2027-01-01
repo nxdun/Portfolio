@@ -44,14 +44,11 @@ jobs:
           cache: "pnpm"
 
       - name: Build Astro
-        env:
-          CLOUDFLARE_ENV: ${{ env.DEPLOY_ENVIRONMENT }}
-        run: make build
+        run: make build MODE=${{ env.DEPLOY_ENVIRONMENT }}
 
       - name: Deploy to Cloudflare Workers
-        uses: cloudflare/wrangler-action@v3
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: deploy --env ${{ env.DEPLOY_ENVIRONMENT }}
-          gitHubToken: ${{ secrets.GITHUB_TOKEN }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CF_SEND_TELEMETRY: "false"
+        run: pnpm exec cf deploy --prebuilt --mode "${{ env.DEPLOY_ENVIRONMENT }}"
