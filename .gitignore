@@ -27,6 +27,10 @@ pnpm-debug.log*
 # pagefind
 public/pagefind
 
+# generated release notes
+.release-notes.md
+.preview-deploy.out
+
 # local development files
 .github/**/*.md
 .vscode/

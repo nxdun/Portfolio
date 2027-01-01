@@ -16,33 +16,41 @@ jobs:
   build:
     name: Coding standards with build
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 5
+    env:
+      CF_SEND_TELEMETRY: "false"
 
     strategy:
       matrix:
-        node-version: [24.16.0]
+        node-version: ["24.22.0"]
 
     steps:
-      - name: "Checkout repository"
-        uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v7
 
-      - name: "Install pnpm"
-        uses: pnpm/action-setup@v5
+      - name: Install pnpm
+        uses: pnpm/action-setup@v6
 
       - name: Use Node.js ${{ matrix.node-version }}
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: ${{ matrix.node-version }}
           cache: "pnpm"
 
-      - name: "Install dependencies"
+      - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: "Lint code"
-        run: pnpm run lint
+      - name: Lint code
+        run: make lint
 
-      - name: "Checking code format"
-        run: pnpm run format:check
+      - name: Checking code format
+        run: make format-check
 
-      - name: "Build the project"
-        run: pnpm run build
+      - name: Validate changelog parser
+        run: node .github/scripts/parse-changelog.mjs --file src/data/blog/portfolio-changelog-2026.md > /dev/null
+
+      - name: Build the project
+        run: make build MODE=production
+
+      - name: Dry-run Cloudflare deploy
+        run: pnpm exec cf deploy --prebuilt --mode production --dry-run

@@ -1,0 +1,104 @@
+name: Prepare Release
+
+permissions:
+  contents: read
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "src/data/blog/portfolio-changelog-2026.md"
+      - "package.json"
+  workflow_dispatch:
+    inputs:
+      RELEASE_VERSION:
+        description: "Optional version (e.g. v4.3.0). Empty = latest changelog entry."
+        required: false
+        type: string
+
+concurrency:
+  group: prepare-release
+  cancel-in-progress: false
+
+env:
+  CHANGELOG_FILE: "src/data/blog/portfolio-changelog-2026.md"
+  RELEASE_NOTES_FILE: ".release-notes.md"
+
+jobs:
+  create-draft-release:
+    name: Create or Update Draft Release
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Use Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24.22.0"
+
+      - name: Parse changelog and create draft release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_VERSION: ${{ github.event.inputs.RELEASE_VERSION }}
+          TARGET_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+
+          ARGS=(--file "$CHANGELOG_FILE")
+          if [[ -n "$INPUT_VERSION" ]]; then
+            ARGS+=(--version "$INPUT_VERSION")
+          fi
+
+          # Parse without --check-package first so edits to old changelog entries can skip cleanly.
+          META=$(node .github/scripts/parse-changelog.mjs "${ARGS[@]}")
+
+          TAG=$(printf '%s' "$META" | node -e "const d = JSON.parse(require('fs').readFileSync(0,'utf8')); console.log(d.tag);")
+          TITLE=$(printf '%s' "$META" | node -e "const d = JSON.parse(require('fs').readFileSync(0,'utf8')); console.log(d.title);")
+
+          if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
+            if [[ "$EVENT_NAME" == "push" ]]; then
+              echo "::notice::Tag $TAG already exists — skipping draft release creation."
+              exit 0
+            fi
+            echo "::error::Tag $TAG already exists."
+            exit 1
+          fi
+
+          # Enforce package.json == changelog version before drafting a new release.
+          make release-notes \
+            CHANGELOG_FILE="$CHANGELOG_FILE" \
+            RELEASE_NOTES_FILE="$RELEASE_NOTES_FILE" \
+            RELEASE_VERSION="$TAG"
+
+          EXISTING_DRAFT=$(gh release view "$TAG" --json isDraft --jq '.isDraft' 2>/dev/null || true)
+          if [[ "$EXISTING_DRAFT" == "false" ]]; then
+            if [[ "$EVENT_NAME" == "push" ]]; then
+              echo "::notice::Release $TAG is already published — skipping."
+              exit 0
+            fi
+            echo "::error::Release $TAG is already published."
+            exit 1
+          elif [[ "$EXISTING_DRAFT" == "true" ]]; then
+            gh release edit "$TAG" \
+              --title "$TITLE" \
+              --notes-file "$RELEASE_NOTES_FILE" \
+              --target "$TARGET_SHA"
+            echo "::notice::Updated draft release $TAG for $TARGET_SHA. Publish it in GitHub UI to deploy prod."
+          else
+            gh release create "$TAG" \
+              --draft \
+              --title "$TITLE" \
+              --notes-file "$RELEASE_NOTES_FILE" \
+              --target "$TARGET_SHA"
+            echo "::notice::Created draft release $TAG for $TARGET_SHA. Publish it in GitHub UI to deploy prod."
+          fi
