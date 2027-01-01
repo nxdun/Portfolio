@@ -1,0 +1,179 @@
+name: Deploy to Prod
+
+permissions:
+  contents: read
+
+on:
+  release:
+    types:
+      - published
+  workflow_dispatch:
+    inputs:
+      RELEASE_VERSION:
+        description: "Tag or version to deploy from main (e.g. v4.2.0)"
+        required: true
+        type: string
+
+concurrency:
+  group: prod-deploy
+  cancel-in-progress: false
+
+env:
+  PROJECT_NAME: "nuus-portfolio"
+  ENVIRONMENT_NAME: "production"
+  SERVICE_URL: "https://nadzu.tech"
+  CHANGELOG_FILE: "src/data/blog/portfolio-changelog-2026.md"
+  CF_SEND_TELEMETRY: "false"
+
+jobs:
+  validate-release:
+    name: Validate Release on Main
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    if: >-
+      (github.event_name == 'release' && !github.event.release.draft && !github.event.release.prerelease) ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+    outputs:
+      COMMIT_SHA: ${{ steps.resolve.outputs.COMMIT_SHA }}
+      RELEASE_VERSION: ${{ steps.resolve.outputs.RELEASE_VERSION }}
+      RELEASE_TITLE: ${{ steps.resolve.outputs.RELEASE_TITLE }}
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository with tags
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Use Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24.22.0"
+
+      - name: Validate release tag, main ancestry, and version match
+        id: resolve
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          INPUT_VERSION: ${{ github.event.inputs.RELEASE_VERSION }}
+          DISPATCH_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+
+          git fetch origin main --tags
+
+          if [[ "$EVENT_NAME" == "release" ]]; then
+            TAG="$RELEASE_TAG"
+            if ! git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
+              echo "::error::Tag $TAG not found."
+              exit 1
+            fi
+            COMMIT_SHA=$(git rev-list -n 1 "refs/tags/$TAG")
+            if ! git merge-base --is-ancestor "$COMMIT_SHA" origin/main; then
+              echo "::error::Release tag $TAG ($COMMIT_SHA) is not on main. Prod deploys are main-only."
+              exit 1
+            fi
+          else
+            RAW_TAG="$INPUT_VERSION"
+            if [[ "$RAW_TAG" != v* ]]; then
+              TAG="v$RAW_TAG"
+            else
+              TAG="$RAW_TAG"
+            fi
+            if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
+              COMMIT_SHA=$(git rev-list -n 1 "refs/tags/$TAG")
+              if ! git merge-base --is-ancestor "$COMMIT_SHA" origin/main; then
+                echo "::error::Tag $TAG ($COMMIT_SHA) is not on main."
+                exit 1
+              fi
+            else
+              COMMIT_SHA="$DISPATCH_SHA"
+            fi
+          fi
+
+          TMP_CHANGELOG=$(mktemp)
+          TMP_PKG=$(mktemp)
+          trap 'rm -f "$TMP_CHANGELOG" "$TMP_PKG"' EXIT
+          git show "$COMMIT_SHA:$CHANGELOG_FILE" > "$TMP_CHANGELOG"
+          git show "$COMMIT_SHA:package.json" > "$TMP_PKG"
+
+          META=$(node .github/scripts/parse-changelog.mjs \
+            --file "$TMP_CHANGELOG" \
+            --version "$TAG")
+          PKG_VERSION=$(node -e "console.log('v' + JSON.parse(require('fs').readFileSync(process.argv[1],'utf8')).version);" "$TMP_PKG")
+          PARSED_TAG=$(printf '%s' "$META" | node -e "const d = JSON.parse(require('fs').readFileSync(0,'utf8')); console.log(d.tag);")
+          if [[ "$PKG_VERSION" != "$PARSED_TAG" ]]; then
+            echo "::error::Version mismatch at $COMMIT_SHA: package.json is $PKG_VERSION, changelog entry is $PARSED_TAG"
+            exit 1
+          fi
+          TITLE=$(printf '%s' "$META" | node -e "const d = JSON.parse(require('fs').readFileSync(0,'utf8')); console.log(d.title);")
+
+          echo "COMMIT_SHA=$COMMIT_SHA" >> "$GITHUB_OUTPUT"
+          echo "RELEASE_VERSION=$TAG" >> "$GITHUB_OUTPUT"
+          echo "RELEASE_TITLE=$TITLE" >> "$GITHUB_OUTPUT"
+          echo "Validated $TITLE at $COMMIT_SHA"
+
+  deploy-prod:
+    name: Build and Deploy to Prod
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    needs: [validate-release]
+    permissions:
+      contents: read
+    environment:
+      name: production
+      url: https://nadzu.tech
+
+    steps:
+      - name: Checkout validated release commit
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.validate-release.outputs.COMMIT_SHA }}
+          fetch-depth: 1
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Use Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24.22.0"
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build Astro (production)
+        run: make build MODE=production
+
+      - name: Deploy to Cloudflare Workers (production)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: make deploy-ci MODE=production
+
+      - name: Smoke check live endpoints
+        run: |
+          set -euo pipefail
+          curl -fsS --retry 3 --retry-delay 5 "$SERVICE_URL/" > /dev/null
+          curl -fsS --retry 3 --retry-delay 5 "$SERVICE_URL/api/v1/contributions" > /dev/null
+          echo "Smoke checks passed for $SERVICE_URL"
+
+      - name: Write deployment summary
+        env:
+          RELEASE_VERSION: ${{ needs.validate-release.outputs.RELEASE_VERSION }}
+          RELEASE_TITLE: ${{ needs.validate-release.outputs.RELEASE_TITLE }}
+          COMMIT_SHA: ${{ needs.validate-release.outputs.COMMIT_SHA }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          {
+            echo "### Production Deployment Succeeded"
+            echo ""
+            echo "- **Release:** ${RELEASE_TITLE}"
+            echo "- **Tag:** \`${RELEASE_VERSION}\`"
+            echo "- **Commit:** \`${COMMIT_SHA}\`"
+            echo "- **URL:** ${SERVICE_URL}"
+            echo "- **Run:** ${RUN_URL}"
+          } >> "$GITHUB_STEP_SUMMARY"

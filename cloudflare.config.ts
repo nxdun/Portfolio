@@ -11,42 +11,43 @@ import { bindings, defineConfig } from "cf/config";
  */
 
 export default defineConfig((ctx) => {
-	switch (ctx.mode) {
-		case "preview": {
-			return {
-				worker: {
-					name: "nuus-portfolio-preview",
-					compatibilityDate: "2026-02-05",
-					compatibilityFlags: [
-						"nodejs_compat",
-						"global_fetch_strictly_public",
-					],
-					entrypoint: "@astrojs/cloudflare/entrypoints/server",
-					workersDev: false,
-					observability: {
-						enabled: true,
-					},
-					assets: {
-						runWorkerFirst: [
-							"/api/*",
-						],
-					},
-					domains: [
-						"nadzu.tech",
-						"www.nadzu.tech",
-						"nadun.eu.cc",
-					],
-					env: {
-						ASTRO_TELEMETRY_DISABLED: bindings.text("true"),
-						NODE_ENV: bindings.text("development"),
-						CONTRIBUTIONS_KV: bindings.kv({
-							id: "649ca44ca248451881b1169612035c76",
-						}),
-						ASSETS: bindings.assets(),
-					},
+	if (ctx.isPreview || ctx.mode === "preview") {
+		return {
+			worker: {
+				name: "nuus-portfolio-preview",
+				compatibilityDate: "2026-02-05",
+				compatibilityFlags: [
+					"nodejs_compat",
+					"global_fetch_strictly_public",
+				],
+				entrypoint: "@astrojs/cloudflare/entrypoints/server",
+				workersDev: true,
+				previewUrls: true,
+				observability: {
+					enabled: true,
 				},
-			};
-		}
+				assets: {
+					runWorkerFirst: [
+						"/api/*",
+					],
+				},
+				env: {
+					ASTRO_TELEMETRY_DISABLED: bindings.text("true"),
+					NODE_ENV: bindings.text("development"),
+					portfolio_db: bindings.d1({
+						name: "portfolio-db-preview",
+						id: "906c2e82-90f7-4b5a-a087-99f574f690ea",
+					}),
+					CONTRIBUTIONS_KV: bindings.kv({
+						id: "649ca44ca248451881b1169612035c76",
+					}),
+					ASSETS: bindings.assets(),
+				},
+			},
+		};
+	}
+
+	switch (ctx.mode) {
 		case "production": {
 			return {
 				worker: {

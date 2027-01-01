@@ -1,4 +1,4 @@
-.PHONY: default dev build preview sync format format-check lint clean deploy d-p install check help test-env i c f guard-%
+.PHONY: default dev build preview sync format format-check lint clean deploy deploy-ci deploy-preview delete-preview d-p install check help test-env release-notes i c f guard-%
 .DELETE_ON_ERROR:
 
 MAKEFLAGS += --warn-undefined-variables
@@ -9,6 +9,12 @@ PROJECT_VERSION ?= $(shell node -e "console.log(require('./package.json').versio
 BUILD_TIME := $(shell date -u '+%Y-%m-%d_%H:%M:%S_UTC')
 
 VERBOSE ?= true
+MODE ?= production
+CHANGELOG_FILE ?= src/data/blog/portfolio-changelog-2026.md
+RELEASE_NOTES_FILE ?= .release-notes.md
+RELEASE_VERSION ?=
+PREVIEW_NAME ?=
+PREVIEW_RESULT_FILE ?=
 DIST_DIR := dist
 NODE_MODULES := node_modules
 BUILD_ARTIFACTS := $(DIST_DIR) $(NODE_MODULES) .astro public/pagefind
@@ -66,8 +72,8 @@ dev: $(NODE_MODULES)/.install-timestamp ## Run dev server (pnpm dev)
 build: $(DIST_DIR)/.build-timestamp ## Build production (pnpm build)
 
 $(DIST_DIR)/.build-timestamp: $(NODE_MODULES)/.install-timestamp $(shell find src -type f 2>/dev/null)
-	$(SAY) "$(BLUE)Building $(PROJECT_NAME)...$(NC)"
-	$(Q)pnpm run build
+	$(SAY) "$(BLUE)Building $(PROJECT_NAME) ($(MODE))...$(NC)"
+	$(Q)pnpm exec astro check && pnpm exec astro build --mode $(MODE)
 	$(Q)touch $@
 	$(SAY) "$(GREEN) Build completed at $(BUILD_TIME)$(NC)"
 
@@ -77,13 +83,40 @@ preview: $(DIST_DIR)/.build-timestamp ## Preview build (pnpm preview)
 
 deploy: guard-production clean install format-check ## Deploy (pnpm deploy)
 	$(SAY) "$(GREEN)Deploying $(PROJECT_NAME)...$(NC)"
-	$(Q)CLOUDFLARE_ENV=production pnpm run build
-	$(Q)pnpm wrangler deploy --env production
+	$(Q)$(MAKE) build MODE=production
+	$(Q)pnpm exec cf deploy --prebuilt --mode production
 
-d-p: $(NODE_MODULES)/.install-timestamp ## Deploy preview branch
+deploy-ci: ## Deploy prebuilt Worker in CI (no clean)
+	$(SAY) "$(GREEN)Deploying $(PROJECT_NAME) ($(MODE))...$(NC)"
+	$(Q)pnpm exec cf deploy --prebuilt --mode $(MODE)
+
+deploy-preview: ## Deploy Cloudflare Worker Preview (requires PREVIEW_NAME)
+	$(Q)if [ -z "$(PREVIEW_NAME)" ]; then \
+		echo "$(RED)Error: PREVIEW_NAME is required$(NC)"; \
+		exit 1; \
+	fi
+	$(SAY) "$(YELLOW)Deploying preview $(PREVIEW_NAME)...$(NC)"
+	$(Q)if [ -n "$(PREVIEW_RESULT_FILE)" ]; then \
+		pnpm exec cf previews deploy --preview-name "$(PREVIEW_NAME)" --mode preview | tee "$(PREVIEW_RESULT_FILE)"; \
+	else \
+		pnpm exec cf previews deploy --preview-name "$(PREVIEW_NAME)" --mode preview; \
+	fi
+
+delete-preview: ## Delete Cloudflare Worker Preview (requires PREVIEW_NAME)
+	$(Q)if [ -z "$(PREVIEW_NAME)" ]; then \
+		echo "$(RED)Error: PREVIEW_NAME is required$(NC)"; \
+		exit 1; \
+	fi
+	$(SAY) "$(YELLOW)Deleting preview $(PREVIEW_NAME)...$(NC)"
+	$(Q)pnpm exec cf previews delete "$(PREVIEW_NAME)" --worker nuus-portfolio-preview --force
+
+d-p: $(NODE_MODULES)/.install-timestamp ## Deploy preview branch worker
 	$(SAY) "$(YELLOW)Deploying preview...$(NC)"
-	$(Q)CLOUDFLARE_ENV=preview pnpm run build
-	$(Q)pnpm wrangler deploy --env preview
+	$(Q)$(MAKE) build MODE=preview
+	$(Q)pnpm exec cf deploy --prebuilt --mode preview
+
+release-notes: ## Parse latest (or RELEASE_VERSION) changelog entry
+	$(Q)node .github/scripts/parse-changelog.mjs --file "$(CHANGELOG_FILE)" --out "$(RELEASE_NOTES_FILE)" $(if $(RELEASE_VERSION),--version "$(RELEASE_VERSION)",) --check-package
 
 # -----------------------
 # Code Quality
