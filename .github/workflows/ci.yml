@@ -47,7 +47,7 @@ jobs:
         run: make format-check
 
       - name: Validate changelog parser
-        run: node .github/scripts/parse-changelog.mjs --file src/data/blog/portfolio-changelog-2026.md > /dev/null
+        run: node .github/scripts/parse-changelog.mjs --file src/data/blog/portfolio-changelog-2027.md > /dev/null
 
       - name: Build the project
         run: make build MODE=production

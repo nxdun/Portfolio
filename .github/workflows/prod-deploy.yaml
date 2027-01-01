@@ -22,7 +22,7 @@ env:
   PROJECT_NAME: "nuus-portfolio"
   ENVIRONMENT_NAME: "production"
   SERVICE_URL: "https://nadzu.tech"
-  CHANGELOG_FILE: "src/data/blog/portfolio-changelog-2026.md"
+  CHANGELOG_FILE: "src/data/blog/portfolio-changelog-2027.md"
   CF_SEND_TELEMETRY: "false"
 
 jobs:
