@@ -16,6 +16,19 @@ description: Changelog and updates for the portfolio interface.
 
 - _Loader Component and Skeleton Enhancement_
 
+## v4.3.0 - 2027-01-01
+
+- <a href="https://github.com/nxdun/Portfolio/pull/48" target="_blank" rel="noopener noreferrer"><code>#48</code></a> [feat(ci+blog)] Add OCI VM AI stack blog post, automate releases/prod/PR previews, and migrate deploy to `cf` CLI
+  - Added blog post _"The $0 Autonomous AI Stack: 1 GB Free-Tier RAM, Free APIs, and Zero Open Ports"_ (`src/data/blog/locking-down-oci-vm-cloud-networking-myths.md`).
+  - Automated CI/CD with `Makefile`-first workflows (Node `24.22.0`, actions `@v6`/`@v7`/`@v9`):
+    - Added `prepare-release.yml` to parse `src/data/blog/portfolio-changelog-2026.md` (via `.github/scripts/parse-changelog.mjs`), enforce `package.json` version match, and create/update Draft GitHub Releases on `main`.
+    - Added `prod-deploy.yaml` triggered on published GitHub Releases (or `workflow_dispatch` on `main`) with `main` ancestry check, version guard, `cf deploy --prebuilt --mode production`, and live smoke checks.
+    - Added `preview-deploy.yaml` for exact `/preview` and `/delete preview` PR comments (gated by `AUTHORIZED_USERS`, non-fork check, exact `head.sha`, separate PR comments, and auto-cleanup on PR close).
+    - Updated `ci.yml` with `make` targets, changelog parser validation, and Cloudflare dry-run deploy.
+    - Removed legacy `manual-deploy.yml` after live verification.
+  - Configured isolated Cloudflare preview infrastructure (`nuus-portfolio-preview` on `workers.dev` with `previewUrls: true` and dedicated `portfolio-db-preview` D1 database) and moved Pagefind indexing into an `astro:build:done` integration in `astro.config.ts`.
+  - Updated `package.json` (`@astrojs/cloudflare` `15.0.1`, `astro` `7.5.8`, removed unused `concurrently`, direct `minimatch`, and `@typescript-eslint/parser`) and added overrides in `pnpm-workspace.yaml` (`css-what`, `domutils`, `minimatch`, `ws`, `@isaacs/nonrecursive-glob-match`, `vite`).
+
 ## v4.2.0 - 2026-12-04
 
 - <a href="https://github.com/nxdun/Portfolio/pull/52" target="_blank" rel="noopener noreferrer"><code>#52</code></a> [chore(deps+seo)] Dependency audit fixes, CI hardening, OG metadata, and repo cleanup
